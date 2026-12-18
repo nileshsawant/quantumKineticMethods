@@ -301,6 +301,7 @@ def noise_model(names, cal, ro):
 
 def value(job, counts, shots):
     """(value, sigma) of a job from integer counts."""
+    shots = sum(counts.values()) or shots          # heralding returns fewer shots than requested
     if job["kind"] == "alpha":
         p1 = counts.get(1, 0) / shots
         v = 2 * p1 - 1
@@ -391,7 +392,7 @@ def analyze_cube(R, png):
     J = {j["name"]: j for j in R["jobs"]}
     for j in J.values():
         j["counts"] = {int(k): v for k, v in j["counts"].items()}
-    bit = lambda c, k: sum(v for i, v in c.items() if (i >> k) & 1) / shots
+    bit = lambda c, k: sum(v for i, v in c.items() if (i >> k) & 1) / sum(c.values())
     e01 = [bit(J["cal_0"]["counts"], k) for k in range(n)]
     e10 = [1 - bit(J["cal_1"]["counts"], k) for k in range(n)]
     M = [np.array([[1 - e01[k], e10[k]], [e01[k], 1 - e10[k]]]) for k in range(n)]
@@ -407,47 +408,73 @@ def analyze_cube(R, png):
     for t in ts:
         j = J[f"cube_t{t}"]
         c = j["counts"]
+        nshot = sum(c.values())
         vr = 2 * bit(c, 1) - 1
         vc = (vr - e01[1] + e10[1]) / (1 - e01[1] - e10[1])
-        s = math.sqrt(max(1 - vr * vr, 1e-12) / shots)
-        line = f"  {t:2d}  {j['exact']:+.3f}  {vr:+.3f}  {vc:+.3f}   {s:.3f}  {j.get('cz', ''):>3}"
+        s = math.sqrt(max(1 - vr * vr, 1e-12) / nshot)
+        line = f"  {t:2d}  {j['exact']:+.3f}  {vr:+.3f}  {vc:+.3f}   {s:.3f}  {j.get('cz', ''):>3} {nshot:5d}"
         tv = []
         for a, ax_name in enumerate("xyz"):
             ks = [2 + a * npos + b for b in range(npos)]
             raw = np.zeros(2 ** npos)
             for i, v in c.items():
-                raw[(i >> ks[0]) & (2 ** npos - 1)] += v / shots
+                raw[(i >> ks[0]) & (2 ** npos - 1)] += v / nshot
             A = np.ones((1, 1))
             for k in reversed(ks):
                 A = np.kron(A, M[k])
             q, _ = nnls(A, raw)
             q /= q.sum()
             ex = np.array(j["exact_rho"][a])
-            ref = np.mean([0.5 * np.abs(rng.multinomial(shots, ex) / shots - ex).sum() for _ in range(500)])
-            tv.append((0.5 * np.abs(raw - ex).sum(), 0.5 * np.abs(q - ex).sum(), ref, ex @ xs, raw @ xs))
+            ref = np.mean([0.5 * np.abs(rng.multinomial(nshot, ex) / nshot - ex).sum() for _ in range(500)])
+            tv.append((0.5 * np.abs(raw - ex).sum(), 0.5 * np.abs(q - ex).sum(), ref, ex @ xs, raw @ xs, ex, q))
             line += f"   {ax_name}: {tv[-1][0]:.3f}/{tv[-1][1]:.3f}/{ref:.3f}  {ex @ xs:.2f}/{raw @ xs:.2f}"
         print(line)
         rows.append((j["exact"], vr, vc, s, tv))
 
-    fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+    fig = plt.figure(figsize=(11, 9))
+    gt = fig.add_gridspec(1, 3, top=0.97, bottom=0.75, wspace=0.32)
+    gb = fig.add_gridspec(3, len(ts), top=0.63, bottom=0.05, hspace=0.45, wspace=0.12)
+    top = [fig.add_subplot(gt[0, k]) for k in range(3)]
+    cols = ("C0", "C2", "C4")
     ex = np.array([r[0] for r in rows])
-    ax[0].plot(ts, ex, "k-o", label="exact")
-    ax[0].errorbar(ts, [r[1] for r in rows], [r[3] for r in rows], fmt="s", color="C0", capsize=3, label="raw")
-    ax[0].errorbar(ts + 0.06, [r[2] for r in rows], [r[3] for r in rows], fmt="^", color="C3", capsize=3,
-                   label="readout-corrected")
-    ax[0].set_xlabel("step $t$"); ax[0].set_ylabel(r"$\langle\alpha_x\rangle$")
-    ax[0].set_ylim(min(ex.min(), 0) - 0.2, 1.25); ax[0].legend(loc="lower left", fontsize=8)
-    ax[0].set_title("(a) velocity")
-    for a, (ax_name, col) in enumerate(zip("xyz", ("C0", "C2", "C4"))):
-        ax[1].plot(ts + 0.05 * (a - 1), [r[4][a][0] for r in rows], "o-", color=col, label=f"TVD of {ax_name} marginal")
-    ax[1].plot(ts, [np.mean([r[4][a][2] for a in range(3)]) for r in rows], "k--", label="shot-noise reference")
-    top = max(r[4][a][0] for r in rows for a in range(3))
-    ax[1].set_xlabel("step $t$"); ax[1].set_ylabel("TVD from exact"); ax[1].set_ylim(0, 1.5 * top)
-    ax[1].legend(loc="upper left", fontsize=8, ncol=2); ax[1].set_title("(b) position marginals")
-    for x in ax:
-        x.set_xticks(ts)
-    fig.tight_layout()
-    fig.savefig(png, dpi=150)
+    top[0].plot(ts, ex, "k-o", label="exact")
+    top[0].errorbar(ts, [r[1] for r in rows], [r[3] for r in rows], fmt="s", color="C0", capsize=3, label="raw")
+    top[0].errorbar(ts + 0.06, [r[2] for r in rows], [r[3] for r in rows], fmt="^", color="C3", capsize=3,
+                    label="readout-corrected")
+    top[0].set_ylabel(r"$\langle\alpha_x\rangle$"); top[0].set_ylim(min(ex.min(), 0) - 0.2, 1.25)
+    top[0].legend(loc="upper right", fontsize=7); top[0].set_title("(a) velocity")
+    for a, (nm, col) in enumerate(zip("xyz", cols)):
+        top[1].plot(ts, [r[4][a][3] for r in rows], "-", color=col, label=f"$\\langle {nm}\\rangle$ exact")
+        top[1].plot(ts + 0.05 * (a - 1), [r[4][a][6] @ xs for r in rows], "o", color=col, mfc="none")
+    top[1].plot([], [], "ko", mfc="none", label="device (corrected)")
+    top[1].set_ylabel("mean position (sites)"); top[1].set_ylim(0, 3.2)
+    top[1].legend(loc="upper left", fontsize=7, ncol=2); top[1].set_title("(b) mean position")
+    for a, (nm, col) in enumerate(zip("xyz", cols)):
+        top[2].plot(ts + 0.05 * (a - 1), [r[4][a][1] for r in rows], "o-", color=col, label=f"${nm}$")
+    top[2].plot(ts, [np.mean([r[4][a][2] for a in range(3)]) for r in rows], "k--", label="shot noise")
+    hi = max(r[4][a][1] for r in rows for a in range(3))
+    top[2].set_ylabel("TVD from exact"); top[2].set_ylim(0, 1.6 * hi)
+    top[2].legend(loc="upper left", fontsize=7, ncol=2); top[2].set_title("(c) marginal error")
+    for x in top:
+        x.set_xticks(ts); x.set_xlabel("step $t$")
+    for a, nm in enumerate("xyz"):
+        for k, t in enumerate(ts):
+            x = fig.add_subplot(gb[a, k])
+            x.bar(xs, rows[k][4][a][5], color="0.75", width=0.8)
+            x.plot(xs, rows[k][4][a][6], "o", color="C3", ms=4)
+            x.set_ylim(0, 1.05); x.set_xticks(xs)
+            x.tick_params(labelsize=7)
+            if a == 0:
+                x.set_title(f"$t={t}$", fontsize=9)
+            if k == 0:
+                x.set_ylabel(f"$\\rho_{nm}$", fontsize=9)
+            else:
+                x.set_yticklabels([])
+            if a == 2:
+                x.set_xlabel("site", fontsize=8)
+    fig.text(0.5, 0.675, "(d) marginal densities: exact (grey bars), device after readout correction (red)",
+             ha="center", fontsize=9)
+    fig.savefig(png, dpi=150, bbox_inches="tight")
     print(f"\nwrote {png}")
 
 
@@ -550,10 +577,13 @@ def main():
     ap.add_argument("--shots", type=int, default=2000)
     ap.add_argument("--out", default=None, help="results JSON (default qlb_port/iqm_<qc>/results.json)")
     ap.add_argument("--png", default=None)
+    ap.add_argument("--dd", action="store_true", help="server-side dynamical decoupling")
+    ap.add_argument("--herald", action="store_true", help="heralding: keep shots whose qubits start in 0")
+    ap.add_argument("--tag", default="", help="suffix for the results file, e.g. dd")
     a = ap.parse_args()
 
     base = a.qc.split(":")[0]
-    suffix = {"four": "", "long": "_long", "cube": "_cube"}[a.instance]
+    suffix = {"four": "", "long": "_long", "cube": "_cube"}[a.instance] + (f"_{a.tag}" if a.tag else "")
     out = a.out or f"qlb_port/iqm_{a.qc.replace(':', '_')}/results{suffix}.json"
     if a.analyze:
         analyze(out, a.png or os.path.join(os.path.dirname(out), f"hw_iqm_{a.instance}.png"))
@@ -571,7 +601,8 @@ def main():
           f"{sorted(tuple(sorted(e)) + (c,) for e, c in inter.edges.items())} (pair, cz count summed)")
 
     if a.plan:
-        backend = fake_backend(base)
+        # the mock environment gives the real topology of devices that have no local fake backend
+        backend = remote_backend(a.qc, use_metrics=False) if a.qc.endswith(":mock") else fake_backend(base)
         cal = calibration_from_exa(os.path.join(SCHOOL, CAL_FILES[base]))
         print(f"school calibration {CAL_FILES[base]}: {len(cal.fro)} qubits, {len(cal.f2q)} couplers")
         layout = a.qubits.split(",") if a.qubits else choose_layout(inter, cal, exclude=exclude)
@@ -600,7 +631,8 @@ def main():
         cal = calibration_from_exa(os.path.join(SCHOOL, CAL_FILES[base]))
         layout = choose_layout(inter if not a.bell else S.interaction_from_edges("0-1"), cal, exclude=exclude)
     compile_jobs(jobs, backend, layout)
-    meta.update({"device": a.qc, "layout": layout, "shots": a.shots, "server": SERVER})
+    meta.update({"device": a.qc, "layout": layout, "shots": a.shots, "server": SERVER,
+                 "dd": a.dd, "herald": a.herald})
 
     if a.retrieve:
         job = backend.retrieve_job(a.retrieve)
@@ -609,7 +641,10 @@ def main():
         if a.bell:
             out = os.path.join(os.path.dirname(out), "bell.json")
         print(f"submitting {len(jobs)} circuits x {a.shots} shots to {a.qc} on {layout}")
-        job = backend.run([j["compiled"] for j in jobs], shots=a.shots)
+        from iqm.iqm_client import CircuitCompilationOptions, DDMode, HeraldingMode
+        opts = CircuitCompilationOptions(dd_mode=DDMode.ENABLED if a.dd else DDMode.DISABLED,
+                                         heralding_mode=HeraldingMode.ZEROS if a.herald else HeraldingMode.NONE)
+        job = backend.run([j["compiled"] for j in jobs], shots=a.shots, circuit_compilation_options=opts)
         meta["job_id"] = str(job.job_id())
         meta["submitted"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         save(out, meta, jobs)

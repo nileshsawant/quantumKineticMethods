@@ -1,0 +1,89 @@
+{
+  "npos": 2,
+  "n_qubits": 4,
+  "mass": 0.8,
+  "k0": 0.0,
+  "sigma": 1.0,
+  "E": 0.7610127542247298,
+  "tmax": 4,
+  "streaming": "fourier",
+  "instance": "four",
+  "device": "emerald",
+  "layout": [
+    "QB18",
+    "QB10"
+  ],
+  "shots": 1000,
+  "server": "https://resonance.iqm.tech",
+  "job_id": "01a286f0-6a32-73d4-a2a8-1ed103d6a971",
+  "submitted": "2026-12-17T19:17:12-0700",
+  "wait_s": 5.3,
+  "calibration_set_id": "a3348199-8219-44aa-9e7f-0555a3cee22b",
+  "timeline": [
+    {
+      "status": "created",
+      "timestamp": "2026-12-18 02:17:12.498566+00:00"
+    },
+    {
+      "status": "received",
+      "timestamp": "2026-12-18 02:17:13.007204+00:00"
+    },
+    {
+      "status": "validation_started",
+      "timestamp": "2026-12-18 02:17:13.101668+00:00"
+    },
+    {
+      "status": "validation_ended",
+      "timestamp": "2026-12-18 02:17:13.102204+00:00"
+    },
+    {
+      "status": "compilation_started",
+      "timestamp": "2026-12-18 02:17:13.189564+00:00"
+    },
+    {
+      "status": "compilation_ended",
+      "timestamp": "2026-12-18 02:17:13.329814+00:00"
+    },
+    {
+      "status": "execution_started",
+      "timestamp": "2026-12-18 02:17:13.604599+00:00"
+    },
+    {
+      "status": "execution_ended",
+      "timestamp": "2026-12-18 02:17:17.241788+00:00"
+    },
+    {
+      "status": "post_processing_started",
+      "timestamp": "2026-12-18 02:17:17.243503+00:00"
+    },
+    {
+      "status": "post_processing_ended",
+      "timestamp": "2026-12-18 02:17:17.252018+00:00"
+    },
+    {
+      "status": "ready",
+      "timestamp": "2026-12-18 02:17:17.253554+00:00"
+    },
+    {
+      "status": "completed",
+      "timestamp": "2026-12-18 02:17:17.626778+00:00"
+    }
+  ],
+  "jobs": [
+    {
+      "name": "bell",
+      "kind": "bell",
+      "t": 0,
+      "exact": 1.0,
+      "cz": 1,
+      "cz_all_to_all": 1,
+      "depth": 4,
+      "counts": {
+        "0": 462,
+        "3": 515,
+        "2": 12,
+        "1": 11
+      }
+    }
+  ]
+}
