@@ -1,0 +1,88 @@
+{
+  "npos": 2,
+  "n_qubits": 4,
+  "mass": 0.8,
+  "k0": 0.0,
+  "sigma": 1.0,
+  "E": 0.7610127542247298,
+  "tmax": 4,
+  "streaming": "fourier",
+  "device": "garnet",
+  "layout": [
+    "QB18",
+    "QB19"
+  ],
+  "shots": 1000,
+  "server": "https://resonance.iqm.tech",
+  "job_id": "01a28641-ab19-74c0-b763-6620003e11bc",
+  "submitted": "2026-12-17T16:06:20-0700",
+  "wait_s": 270.3,
+  "calibration_set_id": "756281b1-960f-465e-8c0b-53bbe35f3b49",
+  "timeline": [
+    {
+      "status": "created",
+      "timestamp": "2026-12-17 23:06:20.313213+00:00"
+    },
+    {
+      "status": "received",
+      "timestamp": "2026-12-17 23:06:20.421368+00:00"
+    },
+    {
+      "status": "validation_started",
+      "timestamp": "2026-12-17 23:06:20.455357+00:00"
+    },
+    {
+      "status": "validation_ended",
+      "timestamp": "2026-12-17 23:06:20.456374+00:00"
+    },
+    {
+      "status": "compilation_started",
+      "timestamp": "2026-12-17 23:06:20.473611+00:00"
+    },
+    {
+      "status": "compilation_ended",
+      "timestamp": "2026-12-17 23:06:20.536296+00:00"
+    },
+    {
+      "status": "execution_started",
+      "timestamp": "2026-12-17 23:10:48.706160+00:00"
+    },
+    {
+      "status": "execution_ended",
+      "timestamp": "2026-12-17 23:10:48.893909+00:00"
+    },
+    {
+      "status": "post_processing_started",
+      "timestamp": "2026-12-17 23:10:48.895288+00:00"
+    },
+    {
+      "status": "post_processing_ended",
+      "timestamp": "2026-12-17 23:10:48.901029+00:00"
+    },
+    {
+      "status": "ready",
+      "timestamp": "2026-12-17 23:10:48.902241+00:00"
+    },
+    {
+      "status": "completed",
+      "timestamp": "2026-12-17 23:10:49.942560+00:00"
+    }
+  ],
+  "jobs": [
+    {
+      "name": "bell",
+      "kind": "bell",
+      "t": 0,
+      "exact": 1.0,
+      "cz": 1,
+      "cz_all_to_all": 1,
+      "depth": 4,
+      "counts": {
+        "0": 499,
+        "3": 480,
+        "2": 14,
+        "1": 7
+      }
+    }
+  ]
+}
